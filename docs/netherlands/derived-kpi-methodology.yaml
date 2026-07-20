@@ -1,0 +1,305 @@
+country:
+  name: "Netherlands"
+  iso2: "NL"
+  package_date: "2026-05-02"
+  methodology_version: "0.5-grounded-package-first-layer"
+
+metadata:
+  prepared_by: "Hadox Research Labs"
+  prepared_at: "2026-05-02"
+  reviewed_by: ""
+  reviewed_at: ""
+  status: "draft"
+
+global_rules:
+  score_scale: "0-100"
+  missing_data_policy: "Do not invent missing evidence. Use low confidence and explicit gap text when KVK, NWO, OpenAlex, patent, procurement, or institution data is missing."
+  normalization_method: "min_max_by_active_region_or_sector_set"
+  outlier_policy: "Do not winsorize official CBS values in the baseline; review outliers after enrichment."
+  confidence_output: true
+  source_trace_required: true
+  public_privacy_rule: "Use anonymized public researcher references unless publication of personal names is explicitly approved."
+
+kpis:
+  - kpi_id: "market_entry_score"
+    label: "Market entry score"
+    current_status: "partially active"
+    purpose: "Rank region-sector demand clusters for investor market entry."
+    current_inputs:
+      - "CBS establishment count by province and SBI sector"
+      - "CBS municipality establishment counts"
+      - "CBS municipality address density"
+    pending_inputs:
+      - "KVK company size"
+      - "KVK or lawful company website/contactability"
+      - "public procurement demand"
+    output_table_fields:
+      score_field: "prospective_readiness"
+      confidence_field: "evidence_strength_avg"
+      explanation_field: "main_gap_pressure"
+    components:
+      - component_id: "demand_scale"
+        input_fields: ["establishments"]
+        weight: 0.40
+        scoring_rule: "Normalize CBS establishment count within the active province-sector set."
+        evidence_status: "official"
+      - component_id: "local_spread"
+        input_fields: ["distinct_municipalities", "top_municipalities"]
+        weight: 0.20
+        scoring_rule: "Higher score when sector establishments are distributed across multiple usable municipalities."
+        evidence_status: "official_derived"
+      - component_id: "density_context"
+        input_fields: ["locality_sector_density", "municipality_population"]
+        weight: 0.10
+        scoring_rule: "Use CBS address density/population as a weak clustering proxy until geometry and company data are enriched."
+        evidence_status: "official_context"
+      - component_id: "company_fit"
+        input_fields: ["size_band", "website", "contact_privacy_status"]
+        weight: 0.15
+        scoring_rule: "Disabled until KVK/company enrichment is approved."
+        evidence_status: "pending"
+      - component_id: "buyer_problem_clarity"
+        input_fields: ["theme", "offer_line_candidates"]
+        weight: 0.15
+        scoring_rule: "Use Hadox taxonomy mapped to SBI sector; must be re-scored after company and procurement enrichment."
+        evidence_status: "derived"
+
+  - kpi_id: "science_readiness_score"
+    label: "Science readiness score"
+    current_status: "partially active"
+    purpose: "Measure whether regional science capability can support the market opportunity."
+    current_inputs:
+      - "OpenAlex 2021+ works/topics/citations matched to Dutch institutions"
+      - "NWO 2016+ project evidence matched through ROR/OpenAlex institutions"
+      - "ROR/OpenAlex institution province assignment"
+    pending_inputs:
+      - "ORCID/profile validation"
+      - "official university lab and TTO pages"
+      - "patent or IP signals"
+    output_table_fields:
+      score_field: "official_signal_score"
+      confidence_field: "confidence_score"
+      explanation_field: "inference_boundary"
+    components:
+      - component_id: "project_depth"
+        input_fields: ["nwo_project_count", "grant_amount"]
+        weight: 0.25
+        scoring_rule: "Count recent NWO projects matched by sector terms and province-level institution ROR IDs; reduce confidence where sector terms are broad."
+        evidence_status: "active_first_layer"
+      - component_id: "publication_depth"
+        input_fields: ["works_count", "cited_by_count", "top_topics"]
+        weight: 0.20
+        scoring_rule: "Normalize OpenAlex works/citations within the product-line topic set using 2021+ Dutch institution evidence."
+        evidence_status: "active_first_layer"
+      - component_id: "institutional_depth"
+        input_fields: ["enriched_institution_count", "anchor_institutions"]
+        weight: 0.20
+        scoring_rule: "Score ROR/OpenAlex institution depth plus official institution, lab, TTO, incubator, ROM, field-lab, and cluster signals."
+        evidence_status: "active_first_layer"
+      - component_id: "commercialization_signal"
+        input_fields: ["commercialization_ready", "service_ready", "signal_categories"]
+        weight: 0.20
+        scoring_rule: "Higher score for official lab, TTO, incubator, ROM, field-validation, science-park, patent, and procurement signals."
+        evidence_status: "active_first_layer"
+      - component_id: "identity_resolution"
+        input_fields: ["public_researcher_ref", "private_crosswalk_status"]
+        weight: 0.15
+        scoring_rule: "Public score is reduced if the capability is only institution-level and has no approved private identity/profile crosswalk."
+        evidence_status: "partial"
+
+  - kpi_id: "investment_readiness_score"
+    label: "Investment readiness score"
+    current_status: "active_first_layer"
+    purpose: "Rank product lines and packages for international science-investment attention."
+    current_inputs:
+      - "market_entry_score from CBS baseline"
+      - "derived time-to-revenue and budget bands"
+    pending_inputs:
+      - "procurement/patent/international collaboration evidence"
+    output_table_fields:
+      score_field: "prospective_readiness"
+      confidence_field: "evidence_strength_avg"
+      explanation_field: "roadmap_risk_focus"
+    components:
+      - component_id: "market_entry_score"
+        input_fields: ["market_entry_score"]
+        weight: 0.30
+        scoring_rule: "Use CBS-based score until company enrichment is active."
+        evidence_status: "official_derived"
+      - component_id: "science_readiness_score"
+        input_fields: ["science_readiness_score"]
+        weight: 0.30
+        scoring_rule: "Use Workflow 3 OpenAlex/NWO/ROR and Workflow 4 institution signal evidence."
+        evidence_status: "active_first_layer"
+      - component_id: "pilot_client_fit"
+        input_fields: ["pilot_fit_score", "company_public_id"]
+        weight: 0.15
+        scoring_rule: "Use public-safe KVK target profiles now; upgrade only after approved named-company validation."
+        evidence_status: "active_public_safe_profiles"
+      - component_id: "time_to_revenue"
+        input_fields: ["time_to_first_revenue_months", "time_to_repeatable_revenue_months"]
+        weight: 0.10
+        scoring_rule: "Derived estimate; human review required."
+        evidence_status: "derived"
+      - component_id: "international_fit"
+        input_fields: ["foreign_partner_fit", "exportability", "defensibility"]
+        weight: 0.15
+        scoring_rule: "Use product-line logic now; recompute with patents, EU projects, and institution evidence."
+        evidence_status: "derived_pending_enrichment"
+
+  - kpi_id: "proof_feasibility_score"
+    label: "Proof feasibility score"
+    current_status: "active_first_layer"
+    purpose: "Rank 90-day packages by execution feasibility."
+    current_inputs:
+      - "derived product-line priority"
+      - "role-based execution gates"
+    pending_inputs:
+      - "named company candidates"
+      - "validated institution owner"
+      - "validated science capability"
+    output_table_fields:
+      score_field: "score"
+      confidence_field: "score_notes"
+      explanation_field: "go_no_go_criterion"
+    components:
+      - component_id: "deliverable_clarity"
+        input_fields: ["first_deliverable", "commercial_deliverable"]
+        weight: 0.20
+        scoring_rule: "Clear deliverables score higher."
+        evidence_status: "derived"
+      - component_id: "gate_clarity"
+        input_fields: ["technical_gate", "commercial_gate", "go_no_go_criterion"]
+        weight: 0.25
+        scoring_rule: "Clear gates score higher."
+        evidence_status: "derived"
+      - component_id: "client_availability"
+        input_fields: ["company_public_id", "pilot_client_profile"]
+        weight: 0.25
+        scoring_rule: "Profile-only clients score lower than approved named companies."
+        evidence_status: "pending"
+      - component_id: "owner_completeness"
+        input_fields: ["technical_owner", "commercial_owner", "operations_owner", "qa_owner"]
+        weight: 0.15
+        scoring_rule: "Role completeness increases score; personal names are not required."
+        evidence_status: "derived"
+      - component_id: "risk_manageability"
+        input_fields: ["main_risk"]
+        weight: 0.15
+        scoring_rule: "Specific manageable risks score higher."
+        evidence_status: "derived"
+
+  - kpi_id: "package_score"
+    label: "Grounded package score"
+    current_status: "active_first_layer"
+    purpose: "Rank each province/product-line package for defensible investor presentation."
+    current_inputs:
+      - "Workflow 5 investment readiness score"
+      - "Workflow 5 proof feasibility score"
+      - "OpenAlex/NWO/ROR public capability refs"
+      - "official institution/commercialization signal score"
+      - "public-safe KVK target-profile score"
+      - "confidence score and international investment fit"
+    pending_inputs:
+      - "approved named buyers"
+      - "patent/procurement evidence"
+      - "validated owner interviews"
+    output_table_fields:
+      score_field: "package_score"
+      confidence_field: "confidence_score"
+      explanation_field: "go_no_go_gate"
+    components:
+      - component_id: "investment_readiness"
+        input_fields: ["investment_readiness_score"]
+        weight: 0.26
+        scoring_rule: "Use Workflow 5 product-line score as the strongest package-readiness input."
+        evidence_status: "active_first_layer"
+      - component_id: "proof_feasibility"
+        input_fields: ["proof_feasibility_score"]
+        weight: 0.22
+        scoring_rule: "Use Workflow 5 proof feasibility to constrain package promotion."
+        evidence_status: "active_first_layer"
+      - component_id: "science_depth"
+        input_fields: ["science_readiness_score", "member_count", "source_url_count"]
+        weight: 0.16
+        scoring_rule: "Score public capability refs and source depth without publishing personal names."
+        evidence_status: "active_first_layer"
+      - component_id: "institution_signal"
+        input_fields: ["institution_signal_score", "institution_count"]
+        weight: 0.14
+        scoring_rule: "Use official institution/commercialization signals as the institution basis."
+        evidence_status: "active_first_layer"
+      - component_id: "buyer_route"
+        input_fields: ["company_candidate_score", "public_safe_candidate_count"]
+        weight: 0.10
+        scoring_rule: "Use public-safe target profiles only; named buyers require legal/source approval."
+        evidence_status: "active_public_safe_profiles"
+      - component_id: "international_fit_and_confidence"
+        input_fields: ["international_investment_fit", "confidence_score"]
+        weight: 0.12
+        scoring_rule: "Blend exportability and evidence confidence."
+        evidence_status: "derived"
+
+  - kpi_id: "pilot_feasibility_score"
+    label: "Pilot feasibility score"
+    current_status: "active_first_layer"
+    purpose: "Estimate whether a package can enter a controlled 90-day pilot validation path."
+    current_inputs:
+      - "Workflow 5 proof feasibility"
+      - "public-safe KVK target profiles"
+      - "institution signal score"
+      - "science readiness score"
+      - "geodata quality"
+      - "published anonymized target-profile count"
+    pending_inputs:
+      - "approved named buyers"
+      - "owner interviews"
+      - "procurement or patent evidence"
+    output_table_fields:
+      score_field: "pilot_feasibility_score"
+      confidence_field: "evidence_depth_score"
+      explanation_field: "pilot_decision"
+    components:
+      - component_id: "proof_feasibility"
+        input_fields: ["proof_feasibility_score"]
+        weight: 0.30
+        scoring_rule: "Keep the pilot score anchored in proof feasibility."
+        evidence_status: "active_first_layer"
+      - component_id: "buyer_route"
+        input_fields: ["company_candidate_score", "published_target_profile_count"]
+        weight: 0.20
+        scoring_rule: "Give limited credit to public-safe target profiles; do not treat them as named companies."
+        evidence_status: "active_public_safe_profiles"
+      - component_id: "institution_basis"
+        input_fields: ["institution_signal_score"]
+        weight: 0.17
+        scoring_rule: "Use official institution signals as a delivery-route proxy."
+        evidence_status: "active_first_layer"
+      - component_id: "science_and_confidence"
+        input_fields: ["science_readiness_score", "confidence_score"]
+        weight: 0.23
+        scoring_rule: "Blend capability evidence and confidence."
+        evidence_status: "active_first_layer"
+      - component_id: "geodata_quality"
+        input_fields: ["geodata_quality_score"]
+        weight: 0.05
+        scoring_rule: "Reward official CBS/PDOK municipality placement for aggregate pilots."
+        evidence_status: "official_derived"
+      - component_id: "published_profile_bonus"
+        input_fields: ["published_target_profile_count"]
+        weight: 0.05
+        scoring_rule: "Small bounded bonus for public-safe target-profile rows already published to the report package."
+        evidence_status: "active_public_safe_profiles"
+
+review_notes:
+  assumptions:
+    - "Current economic demand layer uses CBS 2026JJ00 provisional establishment data."
+    - "Current product-line scores combine market, science, institution, public-safe company, and geodata layers, but still lack named buyer, patent/procurement, and owner validation."
+  known_limitations:
+    - "KVK enrichment has not been legally/privacy reviewed."
+    - "NWO/OpenAlex/ROR science capability is active as a first layer, but sector taxonomies and ORCID/profile validation still need refinement."
+    - "Opportunity coordinates use official CBS municipality label points, not company-level geocoding."
+  human_review_required:
+    - "Approve KVK allowed public fields before named company publication."
+    - "Approve whether researcher names can be published or must remain anonymized."
+    - "Review euro budget bands and international investor ticket assumptions."
