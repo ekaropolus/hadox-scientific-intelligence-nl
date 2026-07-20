@@ -8,7 +8,9 @@
 - `reference/server-services/`: audit, report registry, runtime storage, data adapter, and Postgres service references.
 - `docs/platform/` and `docs/netherlands/`: reusable contracts and Dutch evidence-governance plans.
 - `docs/concept-note.md` and `docs/concept-note.pdf`: product rationale grounded in this source.
-- `tools/build_concept_note.py`: reproducible PDF build from the tracked Markdown source.
+- `docs/CONCEPT_NOTE_EDITORIAL_GUIDE.md`: reusable Hadox/Polisplexity production and QA standard for this document family.
+- `tools/concept-note/`: reproducible Pandoc/XeLaTeX build and PDF preflight from the tracked Markdown source.
+- `docs/assets/hadox-research-labs-lockup.png`: document identity asset, included for official Hadox rendering but excluded from the Apache-2.0 trademark grant.
 
 ## Excluded by design
 
@@ -18,6 +20,7 @@
 - Operational databases, runtime data, and private enrichment workspaces.
 - Generated report/client packages and named prospect data.
 - Raw or derived datasets whose redistribution terms have not been approved.
+- Any right to use Hadox names, logos, lockups, or other brand identifiers outside unmodified copies of this repository's official documents.
 
 Authentication and authorization are an integration boundary. A deployment must use a maintained identity provider or a separately reviewed implementation; the RBAC file in this repository is only a permission vocabulary.
 
